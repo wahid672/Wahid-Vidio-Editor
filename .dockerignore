@@ -1,0 +1,13 @@
+.git/
+.gitignore
+.gitattributes
+.venv/
+venv/
+__pycache__/
+*.pyc
+workspace_data/
+tools/
+*.mp4
+*.wav
+*.log
+.DS_Store

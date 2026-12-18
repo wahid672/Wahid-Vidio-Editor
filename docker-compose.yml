@@ -1,0 +1,12 @@
+services:
+  wahid-video-editor:
+    image: ghcr.io/wahid672/wahid-vidio-editor:latest
+    build: .
+    container_name: wahid-video-editor
+    ports:
+      - "8000:8000"
+    environment:
+      - WAHID_DATA_DIR=/app/workspace_data
+    volumes:
+      - ./workspace_data:/app/workspace_data
+    restart: unless-stopped

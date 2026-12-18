@@ -60,7 +60,50 @@ Editor video berbasis web (*Non-Linear Editor*) dengan backend **Python (FastAPI
 4. Untuk membuka dari **HP**, pastikan HP dan PC berada di jaringan Wi-Fi/LAN yang sama, lalu salin alamat **HP / LAN** (`http://<IP-LAN>:8000`) ke browser HP.
 5. Setelah selesai, klik **Shutdown Aplikasi** pada pop-up.
 
-### Opsi 2: Manual via Terminal (Windows / Linux / macOS)
+### Opsi 2: Otomatis via `.sh` (Linux)
+
+1. Clone repositori dan beri izin eksekusi:
+   ```bash
+   git clone https://github.com/wahid672/Wahid-Vidio-Editor.git
+   cd Wahid-Vidio-Editor
+   chmod +x Wahid_Video_Editor.sh
+   ```
+2. Jalankan launcher:
+   ```bash
+   ./Wahid_Video_Editor.sh
+   ```
+   - Jika Python, `.venv`, dependensi (`requirements.txt`), atau FFmpeg belum terpasang, script otomatis menginstall paket sistem (`apt` / `dnf` / `yum` / `pacman` / `zypper`) dan menyiapkan `.venv`.
+   - Pada Linux Desktop (X11/Wayland + `tkinter`), pop-up kontrol GUI (`launcher.py`) akan terbuka.
+   - Pada server Linux headless / SSH (atau dengan flag `--cli`: `./Wahid_Video_Editor.sh --cli`), server langsung berjalan di terminal pada port `8000`.
+
+### Opsi 3: Docker & Docker Compose (GHCR)
+
+Cocok untuk menjalankan aplikasi secara terisolasi di server maupun desktop tanpa menginstall Python atau FFmpeg di host:
+
+1. **Menggunakan Docker Compose (build lokal atau pull dari GHCR)**:
+   ```bash
+   git clone https://github.com/wahid672/Wahid-Vidio-Editor.git
+   cd Wahid-Vidio-Editor
+   docker compose up -d
+   ```
+   - Atau pull image siap pakai dari GitHub Container Registry:
+     ```bash
+     docker compose pull && docker compose up -d
+     ```
+2. **Atau langsung `docker run` dari GHCR**:
+   ```bash
+   docker run -d \
+     --name wahid-video-editor \
+     -p 8000:8000 \
+     -v "$(pwd)/workspace_data:/app/workspace_data" \
+     --restart unless-stopped \
+     ghcr.io/wahid672/wahid-vidio-editor:latest
+   ```
+3. Buka di browser: `http://127.0.0.1:8000` (atau `http://<IP-Server>:8000` dari HP/perangkat lain). Semua proyek, upload, dan hasil export tersimpan persisten di folder `./workspace_data`.
+
+> Setiap push ke branch `main` atau tag `v*.*.*` otomatis membangun image multi-arsitektur (`linux/amd64`, `linux/arm64`) ke `ghcr.io/wahid672/wahid-vidio-editor` melalui [.github/workflows/docker-publish.yml](.github/workflows/docker-publish.yml).
+
+### Opsi 4: Manual via Terminal (Windows / Linux / macOS)
 
 1. Pastikan sudah terpasang:
    - **Python 3.12+** (beserta `pip` dan `tkinter` jika menjalankan `launcher.py`)
@@ -94,6 +137,11 @@ Editor video berbasis web (*Non-Linear Editor*) dengan backend **Python (FastAPI
 ```text
 Wahid-Vidio-Editor/
 ├── Wahid_Video_Editor.bat   # Launcher Windows (auto-install jika belum ada & fast-launch)
+├── Wahid_Video_Editor.sh    # Launcher Linux (auto-install + .venv + GUI/CLI fallback)
+├── Dockerfile               # Container image berbasis python:3.12-slim + FFmpeg
+├── docker-compose.yml       # Konfigurasi Docker Compose dengan volume workspace_data
+├── .github/workflows/
+│   └── docker-publish.yml   # CI/CD build & push multi-arch ke GHCR
 ├── launcher.py              # Pop-up kontrol GUI (Buka Aplikasi, salin URL LAN, Shutdown)
 ├── main.py                  # Server FastAPI + Uvicorn & endpoint REST API
 ├── requirements.txt         # Dependensi Python
