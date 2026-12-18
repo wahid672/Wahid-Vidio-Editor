@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+workspace_data/
+tools/
+*.mp4
+*.mov
+*.webm
+*.log

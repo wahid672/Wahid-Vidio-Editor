@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Wahid Studio — Video Editor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236366f1'/%3E%3Cpolygon points='9,6 18,12 9,18' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body class="mobile-tab-timeline">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+            <polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </div>
+        <button id="btnOpenProjects" class="ghost-btn project-switcher-btn" title="Kelola Proyek / Proyek Baru">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="hide-sm">Proyek</span>
+        </button>
+        <input id="projectNameInput" class="project-name-input" type="text" value="Proyek_Video" aria-label="Nama Proyek" />
+        <span id="saveBadge" class="save-badge" title="Proyek tersimpan otomatis di server">Tersimpan</span>
+      </div>
+
+      <div class="top-actions">
+        <div class="btn-group">
+          <button id="btnUndo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 14L4 9l5-5"></path>
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+            </svg>
+          </button>
+          <button id="btnRedo" class="icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 14l5-5-5-5"></path>
+              <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>
+            </svg>
+          </button>
+        </div>
+
+        <select id="aspectRatioSelect" class="compact-select" aria-label="Rasio Aspek">
+          <option value="16:9">16:9 Landscape</option>
+          <option value="9:16">9:16 Portrait</option>
+          <option value="1:1">1:1 Square</option>
+        </select>
+
+        <button id="btnClearProject" class="ghost-btn hide-sm" title="Reset Timeline">Reset</button>
+
+        <button id="btnOpenExport" class="primary-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Studio Workspace -->
+    <main class="studio-main">
+      <!-- Left Panel: Media Library -->
+      <aside id="mediaPanel" class="panel media-panel">
+        <div class="panel-header">
+          <h2>Media Library</h2>
+          <label class="upload-btn" for="mediaFileInput">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Upload</span>
+          </label>
+          <input id="mediaFileInput" type="file" multiple accept="video/*,image/*,audio/*" hidden />
+        </div>
+
+        <div class="media-filter-tabs" role="tablist">
+          <button class="filter-chip active" data-filter="all">Semua</button>
+          <button class="filter-chip" data-filter="video">Video</button>
+          <button class="filter-chip" data-filter="image">Gambar</button>
+          <button class="filter-chip" data-filter="audio">Audio</button>
+        </div>
+
+        <div id="mediaDropZone" class="media-dropzone">
+          <span>Tarik file ke sini atau tekan Upload</span>
+        </div>
+
+        <div id="uploadProgressBox" class="upload-progress-box hidden" aria-live="polite">
+          <div class="upload-progress-top">
+            <span id="uploadProgressLabel" class="upload-progress-label">Mengunggah...</span>
+            <span id="uploadProgressPct" class="upload-progress-pct">0%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div id="uploadProgressFill" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+          <div id="uploadProgressSub" class="upload-progress-sub">Menyiapkan file...</div>
+        </div>
+
+        <div id="mediaList" class="media-list">
+          <div class="empty-hint">Belum ada media. Upload video, gambar overlay, atau musik BGM.</div>
+        </div>
+      </aside>
+
+      <!-- Center: Video Preview Monitor -->
+      <section class="preview-section">
+        <div id="previewStageWrap" class="preview-stage-wrap">
+          <div id="previewStage" class="preview-stage ratio-16-9">
+            <canvas id="previewCanvas"></canvas>
+            <div id="previewOverlayGuide" class="preview-overlay-guide" title="Geser untuk mengatur posisi overlay"></div>
+            <div id="previewEmptyState" class="preview-empty">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                <polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"></polygon>
+              </svg>
+              <p>Tambahkan klip video ke timeline untuk mulai mengedit</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport-bar">
+          <div class="transport-left">
+            <span id="timecodeDisplay" class="timecode">00:00.0 / 00:00.0</span>
+          </div>
+          <div class="transport-center">
+            <button id="btnSkipStart" class="icon-btn" title="Ke Awal (Home)" aria-label="Ke Awal">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                <rect x="5" y="5" width="2.5" height="14"></rect>
+                <polygon points="19,5 9,12 19,19"></polygon>
+              </svg>
+            </button>
+            <button id="btnPlayPause" class="play-btn" title="Play / Pause (Space)" aria-label="Play atau Pause">
+              <svg id="iconPlay" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <polygon points="7,4 20,12 7,20"></polygon>
+              </svg>
+              <svg id="iconPause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="hidden">
+                <rect x="6" y="4" width="4" height="16"></rect>
+                <rect x="14" y="4" width="4" height="16"></rect>
+              </svg>
+            </button>
+            <button id="btnSkipEnd" class="icon-btn" title="Ke Akhir (End)" aria-label="Ke Akhir">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                <polygon points="5,5 15,12 5,19"></polygon>
+                <rect x="16.5" y="5" width="2.5" height="14"></rect>
+              </svg>
+            </button>
+          </div>
+          <div class="transport-right">
+            <button id="btnMasterMute" class="icon-btn" title="Mute Preview" aria-label="Mute Preview">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Context Inspector -->
+      <aside id="inspectorPanel" class="panel inspector-panel">
+        <div class="panel-header">
+          <h2 id="inspectorTitle">Inspector</h2>
+          <button id="btnCloseMobileDrawer" class="ghost-btn mobile-only" aria-label="Tutup Panel">Tutup</button>
+        </div>
+        <div id="inspectorBody" class="inspector-body">
+          <div class="empty-hint">
+            Pilih klip video, overlay, transisi, atau audio di timeline untuk mengatur trim, volume, posisi, dan efek.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Multi-Track Timeline -->
+    <section id="timelineSection" class="timeline-section">
+      <div class="timeline-toolbar">
+        <div class="timeline-tools-left">
+          <button id="btnSplitClip" class="tool-btn" title="Potong klip di posisi playhead (S)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="6" cy="18" r="3"></circle>
+              <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+              <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+              <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+            </svg>
+            <span>Potong</span>
+          </button>
+
+          <button id="btnAddTextOverlay" class="tool-btn" title="Tambah Teks Overlay">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="4 7 4 4 20 4 20 7"></polyline>
+              <line x1="9" y1="20" x2="15" y2="20"></line>
+              <line x1="12" y1="4" x2="12" y2="20"></line>
+            </svg>
+            <span>+ Teks</span>
+          </button>
+
+          <button id="btnDeleteSelected" class="tool-btn danger" title="Hapus item terpilih (Del)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            </svg>
+            <span>Hapus</span>
+          </button>
+
+          <button id="btnRenderPreview" class="tool-btn render-btn" title="Render In-Frame agar playback halus tanpa lag">
+            <span id="renderBtnDot" class="render-dot empty"></span>
+            <span id="renderBtnLabel">Render In-Frame</span>
+          </button>
+        </div>
+
+        <div class="timeline-tools-right">
+          <span class="zoom-label hide-sm">Zoom</span>
+          <button id="btnZoomOut" class="icon-btn small" aria-label="Zoom Out">-</button>
+          <input id="zoomSlider" type="range" min="15" max="220" value="48" aria-label="Zoom Timeline" />
+          <button id="btnZoomIn" class="icon-btn small" aria-label="Zoom In">+</button>
+        </div>
+      </div>
+
+      <div id="timelineViewport" class="timeline-viewport">
+        <div class="track-labels-col">
+          <div class="ruler-spacer">Waktu</div>
+          <div class="track-label">
+            <span class="track-tag v1">V1</span>
+            <span class="track-name">Video</span>
+          </div>
+          <div class="track-label">
+            <span class="track-tag ov1">OV</span>
+            <span class="track-name">Overlay</span>
+          </div>
+          <div class="track-label">
+            <span class="track-tag a1">A1</span>
+            <span class="track-name">Audio</span>
+          </div>
+        </div>
+
+        <div id="timelineScroll" class="timeline-scroll">
+          <div id="timelineCanvas" class="timeline-canvas">
+            <div id="timeRuler" class="time-ruler"></div>
+            <div id="renderStatusBar" class="render-status-bar empty"></div>
+            <div id="trackV1" class="track-lane track-v1" data-track="v1"></div>
+            <div id="trackOV1" class="track-lane track-ov1" data-track="ov1"></div>
+            <div id="trackA1" class="track-lane track-a1" data-track="a1"></div>
+            <div id="playhead" class="playhead" style="left: 0px;">
+              <div class="playhead-handle"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Navigasi Editor Mobile">
+      <button class="mobile-nav-btn active" data-mob-tab="timeline">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <rect x="4" y="10" width="9" height="4" rx="1"></rect>
+          <rect x="9" y="16" width="11" height="4" rx="1"></rect>
+        </svg>
+        <span>Timeline</span>
+      </button>
+      <button class="mobile-nav-btn" data-mob-tab="media">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span>Media</span>
+      </button>
+      <button class="mobile-nav-btn" data-mob-tab="inspector">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span>Edit / Vol</span>
+      </button>
+      <button class="mobile-nav-btn" id="btnMobQuickText">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="4 7 4 4 20 4 20 7"></polyline>
+          <line x1="12" y1="4" x2="12" y2="20"></line>
+          <line x1="9" y1="20" x2="15" y2="20"></line>
+        </svg>
+        <span>+ Teks</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Projects Manager Modal -->
+  <div id="projectsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="projectsModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="projectsModalTitle">Kelola Proyek</h3>
+        <button id="btnCloseProjectsModal" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="insp-group">
+          <div class="insp-group-title">Buat Proyek Baru</div>
+          <div class="new-project-row">
+            <input id="newProjectNameInput" type="text" placeholder="Nama proyek baru..." value="Proyek Baru" />
+            <select id="newProjectRatioSelect">
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="1:1">1:1</option>
+            </select>
+            <button id="btnCreateNewProject" class="primary-btn">+ Buat</button>
+          </div>
+        </div>
+
+        <div class="projects-list-header">
+          <span class="insp-group-title">Proyek Tersimpan di Server</span>
+          <button id="btnSaveProjectNow" class="mini-btn primary">Simpan Proyek Aktif</button>
+        </div>
+
+        <div id="projectsList" class="projects-list">
+          <div class="empty-hint">Memuat daftar proyek...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="exportModalTitle">Export Proyek</h3>
+        <button id="btnCloseExportModal" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Format Output</span>
+          <select id="expFormat">
+            <option value="mp4" selected>MP4 (Video + Audio)</option>
+            <option value="wav">WAV (Audio Saja — Tanpa Kompresi)</option>
+          </select>
+        </label>
+
+        <div id="expVideoOptionsGrid" class="form-grid">
+          <label class="field">
+            <span>Resolusi</span>
+            <select id="expResolution">
+              <option value="1080p">1080p (Full HD)</option>
+              <option value="720p" selected>720p (HD — Cepat)</option>
+              <option value="480p">480p (Ringan)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>FPS</span>
+            <select id="expFps">
+              <option value="24">24 fps</option>
+              <option value="30" selected>30 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Kualitas</span>
+            <select id="expQuality">
+              <option value="high">Tinggi (File Besar)</option>
+              <option value="medium" selected>Sedang (Seimbang)</option>
+              <option value="fast">Cepat (Ukuran Kecil)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Mode Bingkai (Fit)</span>
+            <select id="expFitMode">
+              <option value="contain" selected>Utuh (Letterbox Hitam)</option>
+              <option value="blur">Blur Background (Cocok 9:16)</option>
+              <option value="cover">Penuh (Crop Otomatis)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="exportProgressBox" class="export-progress-box hidden">
+          <div class="progress-bar-track">
+            <div id="exportProgressFill" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="exportProgressMsg">Menyiapkan...</span>
+            <span id="exportProgressPct">0%</span>
+          </div>
+        </div>
+
+        <div id="exportDownloadBox" class="export-download-box hidden">
+          <a id="exportDownloadLink" class="primary-btn full-width" href="#" download>
+            Download Video MP4
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelRender" class="ghost-btn hidden">Batalkan Render</button>
+        <button id="btnStartExport" class="primary-btn">Mulai Render</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="globalUploadBanner" class="global-upload-banner hidden" aria-live="polite">
+    <div class="upload-progress-top">
+      <span id="globalUploadLabel" class="upload-progress-label">Mengunggah...</span>
+      <span id="globalUploadPct" class="upload-progress-pct">0%</span>
+    </div>
+    <div class="progress-bar-track">
+      <div id="globalUploadFill" class="progress-bar-fill" style="width: 0%;"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
